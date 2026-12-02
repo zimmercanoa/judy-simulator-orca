@@ -283,6 +283,38 @@ if (($_POST['action'] ?? '') === 'delete_test') {
     }
 }
 
+// ---- Prueba de modelos alternativos ----
+if (($_POST['action'] ?? '') === 'probe_models') {
+    $clave_gemini = defined('GEMINI_API_KEY') ? (string)GEMINI_API_KEY : '';
+    $modelos = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
+    $resultados = [];
+    foreach ($modelos as $modelo) {
+        $url = 'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode($modelo) . ':generateContent';
+        $cuerpo = json_encode([
+            'contents' => [['role' => 'user', 'parts' => [['text' => 'Responde solo: ok']]]],
+            'generationConfig' => ['maxOutputTokens' => 8],
+        ], JSON_UNESCAPED_UNICODE);
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => $cuerpo,
+            CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'X-goog-api-key: ' . $clave_gemini],
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT => 15,
+            CURLOPT_SSL_VERIFYPEER => true,
+        ]);
+        $inicio = microtime(true);
+        $raw = curl_exec($ch);
+        $http = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $errno = curl_errno($ch);
+        curl_close($ch);
+        $detalle = is_string($raw) ? substr($raw, 0, 180) : '';
+        $detalle = str_replace($clave_gemini, '[CLAVE]', $detalle);
+        $resultados[$modelo] = ['http' => $http, 'errno' => $errno, 'ms' => (int)round((microtime(true) - $inicio) * 1000), 'detalle' => $detalle];
+    }
+    $salida['probe_models'] = $resultados;
+}
+
 // ---- Prueba de Gemini (sin exponer la clave) ----
 $clave_gemini = defined('GEMINI_API_KEY') ? (string)GEMINI_API_KEY : '';
 if ($clave_gemini === '' || $clave_gemini === 'TU_GEMINI_API_KEY') {
