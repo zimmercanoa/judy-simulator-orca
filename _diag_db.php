@@ -172,6 +172,117 @@ if (($_POST['action'] ?? '') === 'install') {
     $salida['instalacion'] = ['creadas' => $creadas, 'errores' => $errores];
 }
 
+// ---- Información segura de config.php (sin secretos) ----
+if (($_POST['action'] ?? '') === 'config_info') {
+    $ruta = __DIR__ . '/config.php';
+    $src = @file_get_contents($ruta);
+    if (!is_string($src)) {
+        $salida['config_info'] = ['error' => 'No se pudo leer config.php'];
+    } else {
+        $leer = static function (string $nombre) use ($src): ?string {
+            if (preg_match("~define\\s*\\(\\s*['\"]" . preg_quote($nombre, '~') . "['\"]\\s*,\\s*['\"]([^'\"]*)['\"]\\s*\\)~", $src, $m)) {
+                return $m[1];
+            }
+            return null;
+        };
+        $dbUser = $leer('DB_USER') ?? '';
+        $mailUser = $leer('MAIL_USER') ?? '';
+        $mailPass = $leer('MAIL_PASS') ?? '';
+        $gemini = $leer('GEMINI_API_KEY') ?? '';
+        $salida['config_info'] = [
+            'DB_HOST' => $leer('DB_HOST'),
+            'DB_NAME' => $leer('DB_NAME'),
+            'DB_USER' => $dbUser === '' ? null : substr($dbUser, 0, 5) . '***',
+            'APP_URL' => $leer('APP_URL'),
+            'MAIL_HOST' => $leer('MAIL_HOST'),
+            'MAIL_PORT' => $leer('MAIL_PORT'),
+            'MAIL_USER' => $mailUser === '' ? null : substr($mailUser, 0, 4) . '***',
+            'MAIL_PASS_configurada' => $mailPass !== '' && stripos($mailPass, 'app_password') === false && $mailPass !== 'TU_PASSWORD',
+            'GEMINI_MODEL' => $leer('GEMINI_MODEL'),
+            'GEMINI_API_KEY_configurada' => $gemini !== '' && $gemini !== 'TU_GEMINI_API_KEY',
+        ];
+    }
+}
+
+// ---- Corrección puntual de config.php (modelo Gemini / APP_URL) ----
+if (($_POST['action'] ?? '') === 'set_config') {
+    $ruta = __DIR__ . '/config.php';
+    $src = @file_get_contents($ruta);
+    $cambios = [];
+    $errores = [];
+
+    if (!is_string($src)) {
+        $errores[] = 'No se pudo leer config.php';
+    } else {
+        $modelo = isset($_POST['model']) ? trim((string)$_POST['model']) : '';
+        if ($modelo !== '') {
+            if (!preg_match('/^[a-z0-9][a-z0-9.\-]{2,60}$/', $modelo)) {
+                $errores[] = 'Modelo con formato inválido';
+            } else {
+                $nuevo = preg_replace(
+                    "~define\\s*\\(\\s*['\"]GEMINI_MODEL['\"]\\s*,\\s*['\"][^'\"]*['\"]\\s*\\)\\s*;~",
+                    "define('GEMINI_MODEL', '" . $modelo . "');",
+                    $src, 1, $cuenta
+                );
+                if ($cuenta !== 1) {
+                    $errores[] = 'No se encontró un único define de GEMINI_MODEL';
+                } else {
+                    $src = $nuevo;
+                    $cambios[] = 'GEMINI_MODEL=' . $modelo;
+                }
+            }
+        }
+
+        $appUrl = isset($_POST['app_url']) ? trim((string)$_POST['app_url']) : '';
+        if ($appUrl !== '') {
+            if ($appUrl !== 'https://judysimulator.wuaze.com') {
+                $errores[] = 'APP_URL solo puede fijarse a https://judysimulator.wuaze.com';
+            } else {
+                $nuevo = preg_replace(
+                    "~define\\s*\\(\\s*['\"]APP_URL['\"]\\s*,\\s*['\"][^'\"]*['\"]\\s*\\)\\s*;~",
+                    "define('APP_URL', '" . $appUrl . "');",
+                    $src, 1, $cuenta
+                );
+                if ($cuenta !== 1) {
+                    $errores[] = 'No se encontró un único define de APP_URL';
+                } else {
+                    $src = $nuevo;
+                    $cambios[] = 'APP_URL=' . $appUrl;
+                }
+            }
+        }
+
+        if ($errores === [] && $cambios !== []) {
+            $escrito = @file_put_contents($ruta, $src, LOCK_EX);
+            if ($escrito !== strlen($src)) {
+                $errores[] = 'No se pudo escribir config.php';
+            } elseif (function_exists('opcache_invalidate')) {
+                @opcache_invalidate($ruta, true);
+            }
+        }
+    }
+
+    $salida['set_config'] = ['cambios' => $cambios, 'errores' => $errores];
+}
+
+// ---- Limpieza del usuario de prueba ----
+if (($_POST['action'] ?? '') === 'delete_test') {
+    $matricula = isset($_POST['matricula']) ? trim((string)$_POST['matricula']) : '';
+    if (!preg_match('/^DIAG-[0-9A-Z-]{1,14}$/', $matricula)) {
+        $salida['delete_test'] = ['error' => 'Matrícula de prueba inválida'];
+    } else {
+        try {
+            $stmt = $conexion->prepare('DELETE FROM `usuarios` WHERE matricula = ?');
+            $stmt->bind_param('s', $matricula);
+            $stmt->execute();
+            $salida['delete_test'] = ['eliminados' => $stmt->affected_rows];
+            $stmt->close();
+        } catch (Throwable $e) {
+            $salida['delete_test'] = ['error' => $e->getMessage()];
+        }
+    }
+}
+
 // ---- Prueba de Gemini (sin exponer la clave) ----
 $clave_gemini = defined('GEMINI_API_KEY') ? (string)GEMINI_API_KEY : '';
 if ($clave_gemini === '' || $clave_gemini === 'TU_GEMINI_API_KEY') {
