@@ -100,28 +100,51 @@ $payload = [
     ],
 ];
 
-$model = defined('GEMINI_MODEL') && GEMINI_MODEL !== '' ? GEMINI_MODEL : 'gemini-3.8-flash';
-$url = 'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode($model) . ':generateContent';
+$modelo_config = defined('GEMINI_MODEL') && GEMINI_MODEL !== '' ? GEMINI_MODEL : 'gemini-3.8-flash';
+$modelos = [];
+foreach ([$modelo_config, 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.6-flash'] as $candidato) {
+    if (!in_array($candidato, $modelos, true)) {
+        $modelos[] = $candidato;
+    }
+}
 
-$ch = curl_init($url);
-curl_setopt_array($ch, [
-    CURLOPT_POST => true,
-    CURLOPT_POSTFIELDS => json_encode($payload, JSON_UNESCAPED_UNICODE),
-    CURLOPT_HTTPHEADER => [
-        'Content-Type: application/json',
-        'X-goog-api-key: ' . GEMINI_API_KEY,
-    ],
-    CURLOPT_RETURNTRANSFER => true,
-    CURLOPT_TIMEOUT => 20,
-    CURLOPT_SSL_VERIFYPEER => true,
-]);
-$raw = curl_exec($ch);
-$http = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-$err  = curl_error($ch);
-curl_close($ch);
+$raw  = false;
+$http = 0;
+$err  = '';
+
+foreach ($modelos as $modelo) {
+    $url = 'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode($modelo) . ':generateContent';
+
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [
+        CURLOPT_POST => true,
+        CURLOPT_POSTFIELDS => json_encode($payload, JSON_UNESCAPED_UNICODE),
+        CURLOPT_HTTPHEADER => [
+            'Content-Type: application/json',
+            'X-goog-api-key: ' . GEMINI_API_KEY,
+        ],
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT => 15,
+        CURLOPT_SSL_VERIFYPEER => true,
+    ]);
+    $raw  = curl_exec($ch);
+    $http = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $err  = curl_error($ch);
+    curl_close($ch);
+
+    if ($raw !== false && $http >= 200 && $http < 300) {
+        break;
+    }
+
+    error_log('Gemini API error HTTP ' . $http . ' (' . $modelo . '): ' . substr((string)$raw, 0, 300) . ' ' . $err);
+
+    // Solo prueba otro modelo si el fallo es del modelo o del servicio.
+    if (!in_array($http, [0, 404, 429, 500, 502, 503], true)) {
+        break;
+    }
+}
 
 if ($raw === false || $http < 200 || $http >= 300) {
-    error_log('Gemini API error HTTP ' . $http . ': ' . substr((string)$raw, 0, 300));
     http_response_code(502);
     echo json_encode(['error' => 'El asistente no está disponible en este momento. Inténtalo de nuevo más tarde.'], JSON_UNESCAPED_UNICODE);
     exit();
