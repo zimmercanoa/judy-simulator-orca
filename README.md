@@ -35,6 +35,19 @@ El sitio se publica desde `master` con GitHub Actions en dos hostings. Resumen y
 
 En ambos: importa `JuDyb.sql` y `sql/migracion_api_tokens.sql`, crea `config.php` a mano en el servidor a partir de `config.sample.php` (nunca se sube a Git ni por FTP) y carga los secrets FTP en GitHub. La rama con la versión actual es `master`.
 
+## FocaAssistant
+
+FocaAssistant ofrece consejos contextuales en las páginas públicas y de seguimiento mediante `data-foca-tip`. El script está en `assets/js/foca-assistant.js` y los estilos en `assets/css/styles.css`; se incluye en `index.php`, `acerca.php`, `avances.php`, `contacto.php`, `registro.php` y `seguimiento.php`.
+
+La mascota respeta `prefers-reduced-motion`, admite teclado y expone sus mensajes mediante una región `aria-live="polite"`. En pantallas estrechas el panel usa el ancho disponible y permanece dentro del viewport.
+
+Para validar el script y la interacción:
+
+```sh
+node --check assets/js/foca-assistant.js
+node --test tests/foca-assistant.test.js
+```
+
 ## Seguridad aplicada
 
 - Contraseñas con `password_hash()` / `password_verify()`.
