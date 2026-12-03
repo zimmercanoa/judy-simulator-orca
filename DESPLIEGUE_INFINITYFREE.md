@@ -81,3 +81,7 @@ Esperado: **6/6 endpoints OK** (estado actual). Tras el primer deploy con los se
 ## Restricción de nombres en InfinityFree
 
 InfinityFree responde **403** (redirección a `errors.infinityfree.net/errors/403/`) a cualquier URL cuya ruta contenga `chat` en minúsculas (`chat.php`, `mychat.php`, `chat_api.txt`, `/assets/chat/`…), exista o no el archivo. Por eso el asistente usa `asistente.php` y `asistente_api.php`. No nombres archivos ni carpetas públicas con `chat`.
+
+## Redireccion HTTP a HTTPS
+
+El archivo .htaccess en la raiz fuerza las solicitudes HTTP al dominio canonico https://judysimulator.wuaze.com y conserva la ruta y la consulta. La regla se publica junto con la aplicacion mediante el workflow de InfinityFree.
