@@ -4,6 +4,7 @@
 //  Los archivos se alojan en GitHub Releases; aquí solo se muestran
 //  versión, tamaño y SHA-256 leídos de descargas/app.json.
 // ============================================================
+require_once __DIR__ . '/seguridad.php';
 session_start();
 require_once __DIR__ . '/app_version.php';
 

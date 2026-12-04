@@ -85,3 +85,22 @@ InfinityFree responde **403** (redirección a `errors.infinityfree.net/errors/40
 ## Redireccion HTTP a HTTPS
 
 El archivo .htaccess en la raiz fuerza las solicitudes HTTP al dominio canonico https://judysimulator.wuaze.com y conserva la ruta y la consulta. La regla se publica junto con la aplicacion mediante el workflow de InfinityFree.
+
+## TLS y cabeceras de seguridad
+
+- El certificado lo emite InfinityFree (ZeroSSL/Sectigo) para `*.wuaze.com`, por lo que cubre `judysimulator.wuaze.com`. Renovarlo es responsabilidad del proveedor; verifica la fecha de caducidad antes de cada despliegue.
+- El servidor acepta solo **TLS 1.2 y TLS 1.3** (TLS 1.0/1.1 se rechazan). `.htaccess` añade HSTS (`max-age=31536000`, sin `includeSubDomains` para no afectar otros subdominios compartidos), `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` y `Permissions-Policy`.
+- `seguridad.php` se carga antes de cada `session_start()` y fuerza cookies de sesión `Secure` + `HttpOnly` + `SameSite=Lax` cuando la petición llega por HTTPS (incluido `X-Forwarded-Proto: https`). En local por HTTP la cookie sigue funcionando.
+- `config.php`, `.env`, `*.sql` y copias de seguridad no se sirven por HTTP.
+
+Verificación (TLS chain, versiones y cabeceras):
+
+```sh
+echo | openssl s_client -connect judysimulator.wuaze.com:443 -servername judysimulator.wuaze.com
+echo | openssl s_client -connect judysimulator.wuaze.com:443 -tls1_2   # debe conectar
+echo | openssl s_client -connect judysimulator.wuaze.com:443 -tls1     # debe fallar
+curl -k -I --http1.1 --tlsv1.2 https://judysimulator.wuaze.com/
+node --test tests/security.test.js
+```
+
+Nota: la capa anti-bots de InfinityFree sirve un desafío JavaScript a clientes que no son navegador; por eso `curl` sin la cookie del desafío puede mostrar 200 en HTTP en vez del 301. El test de `.htaccess` valida la configuración desplegada.

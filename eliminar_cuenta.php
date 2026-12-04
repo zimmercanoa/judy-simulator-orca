@@ -4,6 +4,7 @@
 //  POST + token CSRF + contraseña actual. ON DELETE CASCADE borra
 //  sus avances_vr y api_tokens. Requisito de Google Play.
 // ============================================================
+require_once __DIR__ . '/seguridad.php';
 session_start();
 require_once __DIR__ . '/config.php';
 

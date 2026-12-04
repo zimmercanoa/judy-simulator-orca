@@ -3,6 +3,7 @@
 //  privacidad.php — Aviso de privacidad (sitio web y app móvil).
 //  Página pública: no requiere sesión ni base de datos.
 // ============================================================
+require_once __DIR__ . '/seguridad.php';
 session_start();
 $actualizado = '23 de noviembre de 2026';
 ?>
