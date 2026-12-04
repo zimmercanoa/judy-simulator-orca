@@ -41,6 +41,8 @@ FocaAssistant ofrece consejos contextuales en las páginas públicas y de seguim
 
 La mascota respeta `prefers-reduced-motion`, admite teclado y expone sus mensajes mediante una región `aria-live="polite"`. En pantallas estrechas el panel usa el ancho disponible y permanece dentro del viewport.
 
+El enlace «Descargar APK» está en la navegación compartida y apunta a `/downloads/mi-app-foca.apk`; se puede activar con teclado, toque o clic. El workflow de InfinityFree copia `downloads/` a la raíz del sitio, donde debe servirse como archivo APK.
+
 Para validar el script y la interacción:
 
 ```sh

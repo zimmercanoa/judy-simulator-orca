@@ -176,15 +176,18 @@
             var mascotX = dockLeft ? 74 : win.innerWidth - 74;
             var mascotY = win.innerHeight - 70;
             var left = targetRect.left + (targetRect.width / 2) - (panelWidth / 2);
-            var top = targetRect.top - panelHeight - 12;
+            var spaceAbove = Math.max(0, targetRect.top - 20);
+            var spaceBelow = Math.max(0, win.innerHeight - targetRect.bottom - 20);
+            var showAbove = spaceAbove >= panelHeight || spaceAbove >= spaceBelow;
+            var availableSpace = showAbove ? spaceAbove : spaceBelow;
+            var top = showAbove ? targetRect.top - panelHeight - 12 : targetRect.bottom + 12;
 
             root.setAttribute('data-look', targetX < mascotX ? 'left' : 'right');
             root.style.setProperty('--gaze-x', Math.max(-3, Math.min(3, (targetX - mascotX) * 0.015)) + 'px');
             root.style.setProperty('--gaze-y', Math.max(-2, Math.min(2, ((targetRect.top + targetRect.height / 2) - mascotY) * 0.015)) + 'px');
 
-            if (top < 8) {
-                top = targetRect.bottom + 12;
-            }
+            panel.style.maxHeight = Math.max(72, Math.floor(availableSpace)) + 'px';
+            panel.style.overflowY = 'auto';
             left = Math.max(8, Math.min(left, win.innerWidth - panelWidth - 8));
             top = Math.max(8, Math.min(top, win.innerHeight - panelHeight - 8));
 
@@ -251,6 +254,9 @@
         });
 
         doc.addEventListener('pointerover', function (event) {
+            displayTip(event.target);
+        });
+        doc.addEventListener('click', function (event) {
             displayTip(event.target);
         });
         doc.addEventListener('focusin', function (event) {

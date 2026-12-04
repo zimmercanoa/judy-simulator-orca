@@ -35,6 +35,8 @@ $es_gerencia   = $sesion_activa && ($_SESSION['rol'] ?? '') === 'gerencia';
         <li><a href="asistente.php">Asistente Virtual</a></li>
         <li><a href="contacto.php">¡Contáctanos!</a></li>
         <li><a href="descargar.php" style="color:var(--letras-especiales);">📱 Descargar app</a></li>
+        <li><a href="/downloads/mi-app-foca.apk" class="nav-download" download="AsistenteFoca.apk"
+               data-foca-tip="Haz clic aquí para descargar e instalar esta aplicación en tu teléfono Android">Descargar APK</a></li>
     </ul>
     <div class="navacciones">
         <?php if ($sesion_activa): ?>
@@ -56,6 +58,8 @@ $es_gerencia   = $sesion_activa && ($_SESSION['rol'] ?? '') === 'gerencia';
         <?php endif; ?>
         <li><a href="contacto.php">Contacto</a></li>
         <li><a href="descargar.php">📱 App</a></li>
+        <li><a href="/downloads/mi-app-foca.apk" class="nav-download" download="AsistenteFoca.apk"
+               data-foca-tip="Haz clic aquí para descargar e instalar esta aplicación en tu teléfono Android">Descargar APK</a></li>
     </ul>
     <div class="navacciones">
         <a href="logout.php" class="btn-registro" style="background-color:#dc2626;"
@@ -65,6 +69,8 @@ $es_gerencia   = $sesion_activa && ($_SESSION['rol'] ?? '') === 'gerencia';
     <?php elseif ($nav_tipo === 'auth'): ?>
     <ul class="navlinks">
         <li><a href="index.php">Volver al Inicio</a></li>
+        <li><a href="/downloads/mi-app-foca.apk" class="nav-download" download="AsistenteFoca.apk"
+               data-foca-tip="Haz clic aquí para descargar e instalar esta aplicación en tu teléfono Android">Descargar APK</a></li>
     </ul>
     <?php endif; ?>
 </nav>
