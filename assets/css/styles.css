@@ -93,6 +93,19 @@ body {
     color: var(--letras-especiales);
 }
 
+.navlinks a.nav-download {
+    color: var(--letras-especiales);
+    border: 2px solid var(--letras-especiales);
+    border-radius: 8px;
+    padding: 6px 10px;
+    white-space: nowrap;
+}
+
+.navlinks a.nav-download:focus-visible {
+    outline: 3px solid #38bdf8;
+    outline-offset: 3px;
+}
+
 .navacciones {
     display: flex;
     gap: 15px;

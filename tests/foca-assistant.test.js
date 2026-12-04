@@ -170,6 +170,39 @@ test('delegated tips include button context and progress from speaking to curiou
     assert.equal(assistant.root.getAttribute('data-state'), 'curious');
 });
 
+test('touch clicks display the contextual tip without intercepting the link action', () => {
+    const { document, assistant } = createHarness();
+    const link = new FakeElement('a');
+    link.textContent = 'Descargar APK';
+    link.setAttribute('href', '/downloads/mi-app-foca.apk');
+    link.setAttribute('data-foca-tip', 'Descarga la aplicación para Android.');
+    document.body.appendChild(link);
+
+    document.emit('click', { target: link });
+
+    assert.equal(assistant.message.textContent, 'Enlace: Descargar APK. Descarga la aplicación para Android.');
+    assert.equal(assistant.panel.hidden, false);
+    assert.equal(link.getAttribute('href'), '/downloads/mi-app-foca.apk');
+});
+
+test('mobile contextual panel opens away from the activated primary control', () => {
+    const { document, assistant, window } = createHarness();
+    window.innerWidth = 360;
+    window.innerHeight = 640;
+    const button = new FakeElement('button');
+    button.textContent = 'Continuar';
+    button.rect = { left: 120, top: 120, right: 220, bottom: 160, width: 100, height: 40 };
+    button.setAttribute('data-foca-tip', 'Continúa al siguiente paso.');
+    document.body.appendChild(button);
+
+    document.emit('click', { target: button });
+
+    const panelTop = Number.parseInt(assistant.panel.style.top, 10);
+    const panelHeight = assistant.panel.getBoundingClientRect().height;
+    assert.ok(panelTop + panelHeight <= button.rect.top || panelTop >= button.rect.bottom);
+    assert.equal(assistant.panel.style.overflowY, 'auto');
+});
+
 test('delegated focus on a form field uses the nearest form tip', () => {
     const { document, assistant } = createHarness();
     const form = new FakeElement('form');
@@ -272,6 +305,7 @@ test('all four CSS states and current-page tips remain documented and integrated
     assert.match(readme, /## FocaAssistant/);
     assert.match(readme, /assets\/js\/foca-assistant\.js/);
     assert.match(navigation, /href="avances\.php"[^>]*data-foca-tip=/);
+    assert.match(navigation, /href="\/downloads\/mi-app-foca\.apk" class="nav-download" download="AsistenteFoca\.apk"[\s\S]*?data-foca-tip="Haz clic aquí para descargar e instalar esta aplicación en tu teléfono Android"/);
     assert.match(tracking, /<h3 data-foca-tip=/);
     for (const page of pages) {
         const html = fs.readFileSync(path.join(root, page), 'utf8');
