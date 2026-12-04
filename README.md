@@ -41,6 +41,13 @@ FocaAssistant ofrece consejos contextuales en las páginas públicas y de seguim
 
 La mascota respeta `prefers-reduced-motion`, admite teclado y expone sus mensajes mediante una región `aria-live="polite"`. En pantallas estrechas el panel usa el ancho disponible y permanece dentro del viewport.
 
+Interacción y voz:
+
+- El contenedor es `pointer-events: none`; solo el SVG de la foca y el panel reciben el cursor, por lo que la foca no huye ni se sale del viewport (el desplazamiento se limita con `Math.max`/`Math.min` contra `window.innerWidth`/`innerHeight`).
+- El globo usa un debounce de 150 ms y limpia el mensaje anterior antes de mostrar uno nuevo, evitando parpadeos por eventos encadenados entre hijos. La detección del contenedor usa `closest('[data-foca-tip]')` (con fallback para navegadores antiguos).
+- Al acariciar (hover sostenido) o hacer clic sobre la foca, saluda con una animación alegre; se puede arrastrar a otra esquina con el mouse y su posición queda limitada a la pantalla.
+- Los consejos se leen en voz alta con Web Speech API (`es-MX`). Antes de cada frase se ejecuta `speechSynthesis.cancel()` para evitar colas de audio. El botón 🔊/🔇 junto a *Dormir* y *Minimizar* silencia o reactiva la voz.
+
 Para validar el script y la interacción:
 
 ```sh
